@@ -1,0 +1,24 @@
+@page "/"
+@inject StudentService StudentService
+@inject IDbContextFactory<SchoolDbContext> DbFactory
+<PageTitle>Dashboard | CampusCore</PageTitle>
+<h1>Dashboard</h1>
+<p class="muted">Overview of your academic institution.</p>
+<div class="stats">
+    <div class="stat"><span>Total Students</span><strong>@studentCount</strong><small>Registered students</small></div>
+    <div class="stat"><span>Courses</span><strong>@courseCount</strong><small>Available courses</small></div>
+    <div class="stat"><span>Attendance Today</span><strong>@attendanceToday</strong><small>Records marked</small></div>
+    <div class="stat"><span>Outstanding Fees</span><strong>@outstanding.ToString("N0")</strong><small>Amount remaining</small></div>
+</div>
+<div class="panel mt-4"><h3>Welcome to CampusCore</h3><p>Manage student records, courses, attendance, grades, and fee accounts from the navigation menu.</p>
+<a class="btn btn-primary" href="/students">Manage students →</a></div>
+@code {
+ int studentCount, courseCount, attendanceToday; decimal outstanding;
+ protected override async Task OnInitializedAsync() {
+   studentCount = await StudentService.CountAsync();
+   await using var db = await DbFactory.CreateDbContextAsync();
+   courseCount = await db.Courses.CountAsync();
+   attendanceToday = await db.AttendanceRecords.CountAsync(a => a.Date.Date == DateTime.Today);
+   outstanding = await db.FeeRecords.SumAsync(f => f.Amount - f.PaidAmount);
+ }
+}

@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">🎓 Campus<span>Core</span></div>
+        <nav>
+            <NavLink href="/" Match="NavLinkMatch.All">▦ Dashboard</NavLink>
+            <NavLink href="/students">♙ Students</NavLink>
+            <NavLink href="/courses">▤ Courses</NavLink>
+            <NavLink href="/attendance">✓ Attendance</NavLink>
+            <NavLink href="/grades">★ Grades</NavLink>
+            <NavLink href="/fees">＄ Fees</NavLink>
+        </nav>
+        <div class="sidebar-bottom">Student Management<br/><small>Academic Portal</small></div>
+    </aside>
+    <main class="main"><header class="topbar"><span>Academic Administration</span><span class="avatar">AD</span></header>
+        <section class="content">@Body</section>
+    </main>
+</div>
