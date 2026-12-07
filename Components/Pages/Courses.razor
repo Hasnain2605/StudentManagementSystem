@@ -1,8 +1,124 @@
 @page "/courses"
 @inject IDbContextFactory<SchoolDbContext> Factory
-<h1>Courses</h1><p class="muted">Course catalog and academic departments.</p>
-<div class="panel"><EditForm Model="course" OnValidSubmit="Save"><DataAnnotationsValidator/><div class="form-grid">
-<label>Course Name<InputText class="form-control" @bind-Value="course.Name"/></label><label>Course Code<InputText class="form-control" @bind-Value="course.Code"/></label><label>Credit Hours<InputNumber class="form-control" @bind-Value="course.CreditHours"/></label><label>Department<InputText class="form-control" @bind-Value="course.Department"/></label><label>Instructor<InputText class="form-control" @bind-Value="course.Instructor"/></label>
-</div><button class="btn btn-primary mt-3">Add Course</button></EditForm><hr/>
-<table class="table"><thead><tr><th>Code</th><th>Name</th><th>Credits</th><th>Department</th><th>Instructor</th><th></th></tr></thead><tbody>@foreach(var c in courses){<tr><td>@c.Code</td><td>@c.Name</td><td>@c.CreditHours</td><td>@c.Department</td><td>@c.Instructor</td><td><button class="btn btn-sm btn-outline-danger" @onclick="()=>Delete(c.Id)">Delete</button></td></tr>}</tbody></table></div>
-@code { Course course=new(); List<Course> courses=[]; protected override async Task OnInitializedAsync()=>await Load(); async Task Load(){await using var db=await Factory.CreateDbContextAsync(); courses=await db.Courses.OrderBy(c=>c.Code).ToListAsync();} async Task Save(){await using var db=await Factory.CreateDbContextAsync();db.Courses.Add(course);await db.SaveChangesAsync();course=new();await Load();} async Task Delete(int id){await using var db=await Factory.CreateDbContextAsync();var c=await db.Courses.FindAsync(id);if(c!=null)db.Courses.Remove(c);await db.SaveChangesAsync();await Load();}}
+
+<h1>Courses</h1>
+<p class="muted">Course catalog and academic departments.</p>
+
+<div class="panel">
+    <EditForm Model="course" OnValidSubmit="Save">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="alert alert-danger" role="alert">@errorMessage</div>
+        }
+        <div class="form-grid">
+            <label>Course Name
+                <InputText class="form-control" @bind-Value="course.Name" />
+            </label>
+            <label>Course Code
+                <InputText class="form-control" @bind-Value="course.Code" />
+            </label>
+            <label>Credit Hours
+                <InputNumber class="form-control" @bind-Value="course.CreditHours" />
+            </label>
+            <label>Department
+                <InputText class="form-control" @bind-Value="course.Department" />
+            </label>
+            <label>Instructor
+                <InputText class="form-control" @bind-Value="course.Instructor" />
+            </label>
+        </div>
+        <button type="submit" class="btn btn-primary mt-3">Add Course</button>
+    </EditForm>
+
+    <hr />
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Credits</th>
+                <th>Department</th>
+                <th>Instructor</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in courses)
+            {
+                <tr>
+                    <td>@c.Code</td>
+                    <td>@c.Name</td>
+                    <td>@c.CreditHours</td>
+                    <td>@c.Department</td>
+                    <td>@c.Instructor</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                @onclick="() => Delete(c.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private Course course = new();
+    private List<Course> courses = [];
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        courses = await db.Courses.AsNoTracking().OrderBy(c => c.Code).ToListAsync();
+    }
+
+    private async Task Save()
+    {
+        errorMessage = null;
+
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync();
+            db.Courses.Add(course);
+            await db.SaveChangesAsync();
+
+            course = new Course();
+            await Load();
+        }
+        catch (Exception)
+        {
+            errorMessage = "The course could not be saved. Check that the database is running and the course code is not already in use.";
+        }
+    }
+
+    private async Task Delete(int id)
+    {
+        errorMessage = null;
+
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync();
+            var existingCourse = await db.Courses.FindAsync(id);
+
+            if (existingCourse is not null)
+            {
+                db.Courses.Remove(existingCourse);
+                await db.SaveChangesAsync();
+            }
+
+            await Load();
+        }
+        catch (Exception)
+        {
+            errorMessage = "The course could not be deleted. Please try again.";
+        }
+    }
+}
